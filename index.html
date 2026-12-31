@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlooSaathi – sell today or hold?</title>
+<style>
+body{margin:0;background:#FBF6EA;color:#22261F;font:16px system-ui,sans-serif}
+header{background:#143D2E;color:#fff;padding:22px 16px;text-align:center}
+h1{margin:0;color:#F2A81D;font:bold 34px Georgia,serif}
+main{max-width:460px;margin:0 auto;padding:16px}
+label{display:block;margin-top:12px;font-weight:600}
+input{box-sizing:border-box;width:100%;padding:11px;margin-top:4px;font-size:17px;border:1px solid #9aa89c;border-radius:8px}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:8px;background:#F2A81D;color:#143D2E;font-size:17px;font-weight:700}
+#out{margin-top:16px;padding:16px;border-radius:10px;background:#143D2E;color:#fff}
+#out b{color:#F2A81D}
+small{display:block;margin-top:16px;color:#555}
+</style>
+</head>
+<body>
+<header><h1>AlooSaathi</h1>Sell today or hold? आज बेचें या रोकें?</header>
+<main>
+<label>Quantity (quintal)<input id="q" type="number" min="0" value="200"></label>
+<label>Today’s mandi price (₹ per quintal)<input id="p" type="number" min="0" value="900"></label>
+<label>Transport to mandi (₹ per quintal)<input id="t" type="number" min="0" value="0"></label>
+<label>Extra cost of waiting (₹ per quintal)<input id="c" type="number" min="0" value="40"></label>
+<label>Expected weight loss while waiting (%)<input id="l" type="number" min="0" max="50" value="2"></label>
+<label>Price you expect later (optional)<input id="e" type="number" min="0"></label>
+<button id="go">Calculate / हिसाब करें</button>
+<div id="out" aria-live="polite"></div>
+<button id="say">▶ हिन्दी में सुनिए</button>
+<small>Prototype by Team Mayank Bansal. You enter the prices yourself; live mandi data and voice input are not connected yet.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let speech='';
+function calc(){
+  const [q,p,t,c,l]=['q','p','t','c','l'].map(id=>Number($(id).value));
+  if(!(q>0&&p>0&&t>=0&&t<p&&c>=0&&l>=0&&l<=50)){
+    $('out').textContent='Please check the numbers: quantity and price must be above zero, transport below the price, and weight loss 0–50%.';
+    speech='कृपया अपने आंकड़े जाँचें।';return;
+  }
+  const keep=1-l/100, today=(p-t)*q, be=(p-t+c)/keep+t;
+  let html=`Sell today: <b>${rs(today)}</b> in hand<br>Waiting pays only if the price goes above <b>${rs(be)}</b> per quintal.`;
+  speech=`आज बेचने पर आपको ${Math.round(today)} रुपये मिलेंगे। रुकना तभी फायदेमंद है जब भाव ${Math.round(be)} रुपये प्रति क्विंटल से ऊपर जाए।`;
+  const e=Number($('e').value);
+  if(e>0){
+    const diff=((e-t)*keep-c)*q-today;
+    html+=`<br><br>At ${rs(e)}, waiting ${diff>=0?'gains':'loses'} <b>${rs(Math.abs(diff))}</b> compared with selling today.`;
+  }
+  $('out').innerHTML=html;
+}
+$('go').onclick=calc;
+$('say').onclick=()=>{
+  calc();
+  if(!window.speechSynthesis){alert('Voice is not supported in this browser.');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(speech);u.lang='hi-IN';speechSynthesis.speak(u);
+};
+calc();
+</script>
+</body>
+</html>
